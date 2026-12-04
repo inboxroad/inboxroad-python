@@ -2,11 +2,13 @@
 
 Features:
 
-- ``X-API-Key`` authentication (works across both the v1 and v2 APIs).
+- ``X-API-Key`` authentication by default (works across both the v1 and v2 APIs);
+  the non-standard ``Authorization: Basic <token>`` format is available via
+  ``auth_style="basic"``.
 - Automatic retry with exponential backoff on connection errors and 5xx.
 - Automatic retry on 429 honoring the ``Retry-After`` header.
 - Rate-limit exposure via :attr:`HTTPClient.rate_limit` from the
-  ``X-RateLimit-*`` response headers.
+  ``X-RateLimit-*`` headers.
 - Typed exception mapping (see :mod:`inboxroad.exceptions`).
 """
 
@@ -35,6 +37,16 @@ DEFAULT_BASE_URL = "https://webapi.inboxroad.com"
 DEFAULT_TIMEOUT = 30.0
 DEFAULT_MAX_RETRIES = 2
 RETRY_STATUS_CODES = frozenset({429, 500, 502, 503, 504})
+
+AUTH_STYLE_X_API_KEY = "x-api-key"
+AUTH_STYLE_BASIC = "basic"
+AUTH_STYLES = (AUTH_STYLE_X_API_KEY, AUTH_STYLE_BASIC)
+
+
+def _auth_headers(api_key: str, auth_style: str) -> Dict[str, str]:
+    if auth_style == AUTH_STYLE_BASIC:
+        return {"Authorization": f"Basic {api_key}"}
+    return {"X-API-Key": api_key}
 
 
 @dataclass(frozen=True)
@@ -79,10 +91,15 @@ class HTTPClient:
         timeout: float = DEFAULT_TIMEOUT,
         max_retries: int = DEFAULT_MAX_RETRIES,
         backoff_factor: float = 0.5,
+        auth_style: str = AUTH_STYLE_X_API_KEY,
         client: Optional[httpx.Client] = None,
     ) -> None:
         if not api_key:
             raise ValueError("api_key must be a non-empty string")
+        if auth_style not in AUTH_STYLES:
+            raise ValueError(
+                f"auth_style must be one of {AUTH_STYLES}, got {auth_style!r}"
+            )
         self._backoff_factor = backoff_factor
         self._max_retries = max_retries
         self.rate_limit: Optional[RateLimit] = None
@@ -90,7 +107,7 @@ class HTTPClient:
             base_url=base_url,
             timeout=timeout,
             headers={
-                "X-API-Key": api_key,
+                **_auth_headers(api_key, auth_style),
                 "Content-Type": "application/json",
                 "Accept": "application/json",
                 "User-Agent": "inboxroad-python/0.1.0",

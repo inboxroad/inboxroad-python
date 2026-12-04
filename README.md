@@ -141,7 +141,8 @@ client = Inboxroad(
     timeout=30.0,                             # seconds
     max_retries=2,
     backoff_factor=0.5,
-)
+    auth_style="x-api-key",                   # default; "basic" sends the
+)                                             # non-standard Authorization: Basic header
 ```
 
 Use as a context manager to guarantee connection cleanup:
@@ -151,12 +152,33 @@ with Inboxroad(api_key) as client:
     ...
 ```
 
+## Optional live tests
+
+The suite runs fully offline by default. To also run live tests against the
+real API (same pattern as the official PHP and Go SDKs), set:
+
+```bash
+INBOXROAD_API_KEY=your-token \
+INBOXROAD_SEND_EMAIL_ENABLED=1 \
+INBOXROAD_SEND_EMAIL_FROM_EMAIL=sender@example.com \
+INBOXROAD_SEND_EMAIL_TO_EMAIL=recipient@example.com \
+pytest
+```
+
 ## Development
 
 ```bash
 pip install -e '.[dev]'
 pytest
 ```
+
+## The Inboxroad SDK family
+
+| SDK | Sending (v1) | Bounces | Complaints | Contact lists & contacts (v2) | Email templates (v2) |
+| --- | --- | --- | --- | --- | --- |
+| [inboxroad-python](https://github.com/inboxroad/inboxroad-python) | ✅ | ✅ | ✅ | ✅ | ✅ |
+| [inboxroad-php](https://github.com/inboxroad/inboxroad-php) | ✅ | — | — | — | — |
+| [inboxroad-go](https://github.com/inboxroad/inboxroad-go) | ✅ | — | — | — | — |
 
 ## API reference
 

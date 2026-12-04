@@ -26,7 +26,16 @@ from __future__ import annotations
 
 from typing import Optional
 
-from ._http import DEFAULT_BASE_URL, DEFAULT_MAX_RETRIES, DEFAULT_TIMEOUT, HTTPClient, RateLimit
+from ._http import (
+    AUTH_STYLES,
+    AUTH_STYLE_BASIC,
+    AUTH_STYLE_X_API_KEY,
+    DEFAULT_BASE_URL,
+    DEFAULT_MAX_RETRIES,
+    DEFAULT_TIMEOUT,
+    HTTPClient,
+    RateLimit,
+)
 from .resources import (
     ContactsListsResource,
     ContactsResource,
@@ -41,6 +50,9 @@ __version__ = "0.1.0"
 __all__ = [
     "Inboxroad",
     "RateLimit",
+    "AUTH_STYLES",
+    "AUTH_STYLE_BASIC",
+    "AUTH_STYLE_X_API_KEY",
     "__version__",
 ]
 
@@ -65,13 +77,22 @@ class Inboxroad:
         timeout: float = DEFAULT_TIMEOUT,
         max_retries: int = DEFAULT_MAX_RETRIES,
         backoff_factor: float = 0.5,
+        auth_style: str = AUTH_STYLE_X_API_KEY,
     ) -> None:
+        """Create a client.
+
+        ``auth_style`` selects the authentication header: ``"x-api-key"``
+        (default, recommended) sends ``X-API-Key: <token>``; ``"basic"``
+        sends the non-standard ``Authorization: Basic <token>`` format that
+        older integrations may rely on.
+        """
         self._http = HTTPClient(
             api_key,
             base_url=base_url,
             timeout=timeout,
             max_retries=max_retries,
             backoff_factor=backoff_factor,
+            auth_style=auth_style,
         )
         self.messages = MessagesResource(self._http)
         self.bounces = BouncesResource(self._http)
